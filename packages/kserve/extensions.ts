@@ -25,6 +25,7 @@ import type { AreaExtension } from '@odh-dashboard/plugin-core/extension-points'
 import { DataScienceStackComponent, SupportedArea } from '@odh-dashboard/plugin-core/areas';
 import type { DeploymentMethodFieldData } from '@odh-dashboard/model-serving/components/deploymentWizard/fields/DeploymentMethodSelectField';
 import type { TimeoutFieldValue } from './src/wizardFields/timeout/TimeoutField';
+import type { ConfidentialFieldValue } from './src/wizardFields/confidential/ConfidentialField';
 import type { KServeServingRuntimeFieldType } from './src/wizardFields/servingRuntime/KServeServingRuntimeField';
 import type { KServeDeployment } from './src/deployments';
 
@@ -62,6 +63,23 @@ const kserveTimeoutFieldExtension: WizardFieldExtension<
   },
 };
 
+const kserveConfidentialFieldExtension: WizardFieldExtension<
+  WizardField<ConfidentialFieldValue, undefined>,
+  KServeDeployment
+> = {
+  type: 'model-serving.deployment/wizard-field',
+  properties: {
+    platform: KSERVE_ID,
+    field: () =>
+      import('./src/wizardFields/confidential/ConfidentialField').then(
+        (m) => m.ConfidentialFieldWizardField,
+      ),
+  },
+  flags: {
+    required: [SupportedArea.K_SERVE],
+  },
+};
+
 const timeoutExtractorExtension: WizardFieldExtractorExtension<
   TimeoutFieldValue,
   KServeDeployment
@@ -73,6 +91,24 @@ const timeoutExtractorExtension: WizardFieldExtractorExtension<
     extract: () =>
       import('./src/wizardFields/timeout/timeoutApplyExtract').then(
         (m) => m.extractTimeoutFieldData,
+      ),
+  },
+  flags: {
+    required: [SupportedArea.K_SERVE],
+  },
+};
+
+const confidentialExtractorExtension: WizardFieldExtractorExtension<
+  ConfidentialFieldValue,
+  KServeDeployment
+> = {
+  type: 'model-serving.deployment/wizard-field-extractor',
+  properties: {
+    fieldId: 'kserve/confidential',
+    platform: KSERVE_ID,
+    extract: () =>
+      import('./src/wizardFields/confidential/confidentialApplyExtract').then(
+        (m) => m.extractConfidentialFromInferenceService,
       ),
   },
   flags: {
@@ -109,8 +145,11 @@ const extensions: (
   | ModelServingDeploy<KServeDeployment>
   | WizardFieldExtension<KServeServingRuntimeFieldType, KServeDeployment>
   | WizardFieldExtension<WizardField<TimeoutFieldValue, undefined>, KServeDeployment>
+  | WizardFieldExtension<WizardField<ConfidentialFieldValue, undefined>, KServeDeployment>
   | WizardFieldApplyExtension<TimeoutFieldValue, KServeDeployment>
+  | WizardFieldApplyExtension<ConfidentialFieldValue, KServeDeployment>
   | WizardFieldExtractorExtension<TimeoutFieldValue, KServeDeployment>
+  | WizardFieldExtractorExtension<ConfidentialFieldValue, KServeDeployment>
   | WizardFieldExtractorExtension<DeploymentMethodFieldData, KServeDeployment>
   | DeploymentWizardFieldOverrideExtension<KServeDeployment>
 )[] = [
@@ -264,6 +303,7 @@ const extensions: (
   },
   kserveServingRuntimeFieldExtension,
   kserveTimeoutFieldExtension,
+  kserveConfidentialFieldExtension,
   {
     type: 'model-serving.deployment/wizard-field-apply',
     properties: {
@@ -278,7 +318,22 @@ const extensions: (
       required: [SupportedArea.K_SERVE],
     },
   },
+  {
+    type: 'model-serving.deployment/wizard-field-apply',
+    properties: {
+      fieldId: 'kserve/confidential',
+      platform: KSERVE_ID,
+      apply: () =>
+        import('./src/wizardFields/confidential/confidentialApplyExtract').then(
+          (m) => m.applyConfidentialToInferenceService,
+        ),
+    },
+    flags: {
+      required: [SupportedArea.K_SERVE],
+    },
+  },
   timeoutExtractorExtension,
+  confidentialExtractorExtension,
   deploymentMethodExtractorExtension,
   {
     type: 'model-serving.deployment/wizard-field-override',

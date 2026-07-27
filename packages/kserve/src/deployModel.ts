@@ -32,6 +32,7 @@ import {
   applyDisplayNameDesc,
   applyModelType,
   applyDeploymentStrategy,
+  applyConfidential,
 } from './deployUtils';
 import { applyReplicas } from './hardware';
 import {
@@ -42,6 +43,12 @@ import {
 import { applyModelRuntime } from './deployServer';
 import { KServeDeployment } from './deployments';
 import { KSERVE_ID } from '../extensions';
+
+export type ConfidentialFieldData = {
+  enabled: boolean;
+  resourceId?: string;
+  runtimeClassName?: string;
+};
 
 export type CreatingInferenceServiceObject = {
   project: string;
@@ -60,6 +67,7 @@ export type CreatingInferenceServiceObject = {
   modelAvailability?: ModelAvailabilityFieldsData;
   createConnectionData?: CreateConnectionData;
   deploymentStrategy?: DeploymentStrategyFieldData;
+  confidential?: ConfidentialFieldData;
 };
 
 const assembleInferenceService = (
@@ -85,6 +93,7 @@ const assembleInferenceService = (
     runtimeArgs,
     environmentVariables,
     deploymentStrategy,
+    confidential,
   } = data;
   let inferenceService: InferenceServiceKind = existingInferenceService
     ? { ...existingInferenceService }
@@ -156,6 +165,8 @@ const assembleInferenceService = (
   );
 
   inferenceService = applyDeploymentStrategy(inferenceService, deploymentStrategy);
+
+  inferenceService = applyConfidential(inferenceService, confidential);
 
   return inferenceService;
 };

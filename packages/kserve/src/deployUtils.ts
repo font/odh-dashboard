@@ -447,6 +447,39 @@ export const applyDeploymentStrategy = (
   return result;
 };
 
+export const applyConfidential = (
+  inferenceService: InferenceServiceKind,
+  confidential?: { enabled: boolean; resourceId?: string; runtimeClassName?: string },
+): InferenceServiceKind => {
+  const result = structuredClone(inferenceService);
+
+  if (confidential?.enabled) {
+    // Set the confidential stanza on the model
+    result.spec.predictor.model = {
+      ...result.spec.predictor.model,
+      confidential: {
+        enabled: true,
+        ...(confidential.resourceId && { resourceId: confidential.resourceId }),
+      },
+    };
+
+    // Set the runtimeClassName on the predictor
+    if (confidential.runtimeClassName) {
+      result.spec.predictor.runtimeClassName = confidential.runtimeClassName;
+    }
+  } else {
+    // Remove confidential fields if disabled
+    if (result.spec.predictor.model?.confidential) {
+      delete result.spec.predictor.model.confidential;
+    }
+    if (result.spec.predictor.runtimeClassName) {
+      delete result.spec.predictor.runtimeClassName;
+    }
+  }
+
+  return result;
+};
+
 export const extractDeploymentMethod = (): DeploymentMethodFieldData => ({
   method: LEGACY_GENERATIVE_DEPLOYMENT_METHOD_KEY,
 });

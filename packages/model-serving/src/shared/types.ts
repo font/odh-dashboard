@@ -158,6 +158,7 @@ export type InferenceServiceKind = K8sResourceCommon & {
       tolerations?: Toleration[];
       nodeSelector?: NodeSelector;
       timeout?: number;
+      runtimeClassName?: string;
       deploymentStrategy?: {
         type: 'RollingUpdate' | 'Recreate';
       };
@@ -177,6 +178,10 @@ export type InferenceServiceKind = K8sResourceCommon & {
         };
         args?: ServingContainer['args'];
         env?: ServingContainer['env'];
+        confidential?: {
+          enabled: boolean;
+          resourceId?: string;
+        };
       };
       maxReplicas?: number;
       minReplicas?: number;
